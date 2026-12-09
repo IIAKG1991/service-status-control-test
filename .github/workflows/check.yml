@@ -1,0 +1,29 @@
+name: Check accepted package
+on: pull_request
+permissions:
+  contents: read
+concurrency:
+  group: status-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts && npx --no-install playwright install chromium --only-shell
+      - run: node --test status.test.mjs
+      - run: bash scripts/package.sh dist
+      - run: cd dist && sha256sum -c status.sha256 && tar -xzf status.tar.gz && cd .. && node scripts/browser.cjs dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: status-${{ github.event.pull_request.head.sha }}
+          path: |
+            dist/status.tar.gz
+            dist/status.sha256
