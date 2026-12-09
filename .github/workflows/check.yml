@@ -18,7 +18,7 @@ jobs:
         with:
           node-version: '24'
       - run: npm ci --ignore-scripts && npx --no-install playwright install chromium --only-shell
-      - run: node --test status.test.mjs
+      - run: node --test status.test.mjs scripts/release.test.mjs
       - run: bash scripts/package.sh dist
       - run: cd dist && sha256sum -c status.sha256 && tar -xzf status.tar.gz && cd .. && node scripts/browser.cjs dist
       - uses: actions/upload-artifact@v4

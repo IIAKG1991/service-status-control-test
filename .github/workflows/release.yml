@@ -1,0 +1,68 @@
+name: Release accepted Worker
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Merged accepted PR number
+        required: true
+      head:
+        description: Independently accepted PR head SHA
+        required: true
+      tree:
+        description: Independently accepted Git tree SHA
+        required: true
+      run:
+        description: Successful Check accepted package run ID
+        required: true
+      digest:
+        description: Independently accepted package SHA-256
+        required: true
+      previous:
+        description: absent for first release, otherwise approved active version UUID
+        required: true
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: release-service-status-control-test
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main' && github.repository == 'IIAKG1991/service-status-control-test'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PR: ${{ inputs.pr }}
+      HEAD: ${{ inputs.head }}
+      TREE: ${{ inputs.tree }}
+      RUN: ${{ inputs.run }}
+      DIGEST: ${{ inputs.digest }}
+      PREVIOUS: ${{ inputs.previous }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify merged tree and CI identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/provenance.sh
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run }}
+          name: status-${{ inputs.head }}
+          path: candidate
+      - name: Verify accepted bytes
+        run: |
+          cd candidate
+          printf '%s  status.tar.gz\n' "$DIGEST" | sha256sum -c -
+          tar -xOzf status.tar.gz worker.mjs > accepted.mjs
+          cmp accepted.mjs ../worker.mjs
+      - name: Guard target, upload accepted module and verify active version
+        env:
+          CF_ACCOUNT: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          PREFLIGHT: ${{ vars.WORKER_RELEASE_PREFLIGHT }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/release.mjs
