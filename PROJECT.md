@@ -46,3 +46,7 @@ Operator preflight (read-only; stop on unavailable evidence):
 5. Check receipt: match new active 100% version UUID and its workers/message annotation to accepted digest. Verify from a separate client on the approved HTTPS origin: page, /app.js and /api/status (HTTP 200, correct MIME and fields), UTC display and refresh; record timestamp, active version and digest. A working URL alone is not build identity. If verification fails or write response is uncertain, inspect active deployment and version before any retry; do not claim success or overwrite an unexpected version. Do not silently create routes or enable billing.
 
 Local workflow validation: offline YAML parse/structure, shell syntax and guard tests. CF integration, production environment controls, quotas and live verification not exercised; no deployment. New release path serialized with no extra PR job or duplicate push runner.
+
+## v2 — UTC / местное время
+v1: QA и CI 48298428282 для head d8273171c3a8577ad739f4bbae359b97709b265d; merge 5fe9392ed15b8ef3bd37690fb72a018aa100be7e, tree 0d9c1335ca4a3a3c316d857245dced6e0e1c6846. Выпуск ожидается.
+v2: по умолчанию UTC. Местное время использует зону браузера и тот же момент из API; переключение не обновляет данные. Отсутствующее время — «Нет данных» в обоих режимах. Механизм выпуска прежний.
