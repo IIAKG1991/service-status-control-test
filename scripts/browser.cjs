@@ -7,7 +7,7 @@ const server = spawn(process.execPath,['local.mjs'],{cwd:process.argv[2] || '.',
  try {
   for(let n=0;;n++){try{await fetch('http://127.0.0.1:8787/');break}catch(e){if(n===99)throw e;await new Promise(r=>setTimeout(r,50))}}
   browser=await chromium.launch();
-  const page=await browser.newPage({viewport:{width:320,height:680}});
+  const page=await browser.newPage({timezoneId:"America/New_York",viewport:{width:320,height:680}});
   page.on('pageerror',e=>{console.error(e);process.exitCode=1});
   page.on('console',m=>{if(m.type()==='error')console.log(m.text())});
   const base={name:'OldName',status:'ok',updatedAt:'2026-12-09T10:00:00Z'};
@@ -32,5 +32,16 @@ const server = spawn(process.execPath,['local.mjs'],{cwd:process.argv[2] || '.',
   assert.equal(await rows.first().innerText(),'NewName');
   assert.equal(await rows.nth(2).innerText(),'2026-12-09 11:00:00 UTC');
   assert.equal(await page.locator('dd:visible').count(),4);
+  const zone=page.getByLabel('Часовой пояс');
+  assert.equal(await zone.count(),1);
+  await zone.selectOption('local');
+  assert.match(await rows.nth(2).innerText(),/09\.12\.2026, 0?6:00:00 GMT-5/);
+  await zone.selectOption('utc');
+  assert.equal(await rows.nth(2).innerText(),'2026-12-09 11:00:00 UTC');
+  await load({status:'ok'});
+  for(const mode of ['local','utc']){
+   await zone.selectOption(mode);
+   assert.equal(await rows.nth(2).innerText(),'Нет данных');
+  }
  }finally{await browser?.close();server.kill()}
 })().catch(e=>{console.error(e);process.exitCode=1});
